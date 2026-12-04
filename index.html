@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="ur" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#1e2a6e">
+<title>فیصلہ جات کمپوزنگ: MSO</title>
+<link rel="manifest" href="manifest.json"><link rel="icon" href="assets/icon-192.png"><link rel="apple-touch-icon" href="assets/icon-192.png">
+<style>
+@font-face { font-family: 'Jameel'; src: url('assets/font.ttf'); }
+* { box-sizing: border-box; }
+body { margin:0; font-family: sans-serif; background:#eef1f7; color:#111; }
+header { background:#1e2a6e; color:#fff; padding:12px 16px; font-size:18px; }
+main { max-width: 760px; margin: 0 auto; padding: 14px; }
+.card { background:#fff; border-radius:10px; padding:16px; margin-bottom:14px; box-shadow:0 1px 3px rgba(0,0,0,.08); }
+h2 { font-size:18px; margin:0 0 12px; color:#1e2a6e; }
+label { display:block; margin-top:10px; font-size:14px; }
+input, select, textarea { width:100%; padding:9px; margin-top:4px; font-size:16px; border:1px solid #aab; border-radius:6px; font-family:'Jameel', sans-serif; }
+textarea { min-height:70px; }
+.btn { background:#1e2a6e; color:#fff; border:0; padding:11px 18px; border-radius:7px; font-size:16px; cursor:pointer; margin-top:12px; }
+.btn.alt { background:#dde2f0; color:#1e2a6e; }
+.menu button { width:100%; margin:8px 0; padding:16px; font-size:18px; }
+.hidden { display:none; }
+.item { border:1px dashed #99a; border-radius:8px; padding:10px; margin-top:10px; }
+.grid-wrap { overflow-x:auto; }
+table.tbl { border-collapse:collapse; width:100%; min-width:900px; font-size:12px; }
+table.tbl td { border:1px solid #889; padding:0; }
+table.tbl input { border:0; margin:0; padding:3px; font-size:13px; border-radius:0; }
+.small { font-size:13px; color:#555; }
+/* preview page */
+.page { position:relative; width:1131px; height:1600px; background:#fff url('assets/letterhead_central.jpg') no-repeat center/100% 100%; transform-origin: top right; margin: 0 auto 20px; }
+.abs { position:absolute; direction:rtl; font-family:'Jameel', serif; }
+.pv-wrap { overflow:auto; }
+@media print {
+  body, main { background:#fff; }
+  header, .noprint { display:none !important; }
+  main { max-width:none; padding:0; }
+  .card { display:none !important; }
+  #preview { display:block !important; }
+  .pv-wrap { overflow:visible; }
+  .page { transform:none !important; margin:0; box-shadow:none; page-break-after:always; }
+  @page { size: 1131px 1600px; margin:0; }
+}
+</style>
+</head>
+<body>
+<header>فیصلہ جات کمپوزنگ: MSO ضلع سینٹرل (ٹیسٹ)</header>
+<main>
+
+<!-- MENU -->
+<section class="card" id="menu">
+  <h2>کیا بنانا ہے؟</h2>
+  <div class="menu"><button class="btn" onclick="go('district')">فیصلہ جات کمپوز کریں</button></div>
+  <p class="small">ٹیسٹ ورژن: صرف ضلع سینٹرل، صرف فیصلہ جات۔</p>
+</section>
+
+<!-- DISTRICT -->
+<section class="card hidden" id="district">
+  <h2>ضلع منتخب کریں</h2>
+  <label>ضلع<select id="dist"><option value="central">ضلع سینٹرل</option></select></label>
+  <button class="btn" onclick="go('details')">آگے</button>
+  <button class="btn alt" onclick="go('menu')">واپس</button>
+</section>
+
+<!-- DETAILS -->
+<section class="card hidden" id="details">
+  <h2>اجلاس کی تفصیلات</h2>
+  <label>حوالہ نمبر<input id="ref" placeholder="مثلاً MSO-CNTRL-04"></label>
+  <label>تاریخ<input id="date" placeholder="مثلاً 21-08-2026"></label>
+  <label>بروز (دن)<input id="din" placeholder="مثلاً جمعہ"></label>
+  <label>بجانب<input id="bajanib" placeholder="مثلاً اراکین مجلس عاملہ"></label>
+  <label>وقت (مثلاً عصر)<input id="waqt"></label>
+  <label>مقام<input id="maqam"></label>
+  <label>تلاوت<input id="tilawat"></label>
+  <label>زیر صدارت (نام اور عہدہ)<input id="zair"></label>
+  <label>سیشن<input id="session" placeholder="مثلاً 2026-27"></label>
+  <label>اجلاس نمبر<input id="ijlas"></label>
+  <label>اجلاس کی قسم<select id="qisam"><option value="عاملہ">عاملہ</option><option value="شوری">شوری</option></select></label>
+  <label>افتتاحی جملے میں ناظم کا نام<input id="sadar"></label>
+  <button class="btn" onclick="go('agenda')">آگے: ایجنڈے</button>
+  <button class="btn alt" onclick="go('district')">واپس</button>
+</section>
+
+<!-- AGENDA -->
+<section class="card hidden" id="agenda">
+  <h2>ایجنڈے اور فیصلے (10 تک)</h2>
+  <p class="small">جتنے ایجنڈے بھریں گے اتنے ہی نمبر کمپوز ہوں گے۔</p>
+  <div id="agendaBox"></div>
+  <button class="btn alt" onclick="go('details')">واپس</button>
+  <button class="btn" onclick="go('others')">آگے: دیگر امور</button>
+</section>
+
+<!-- OTHERS + SIGNATURES -->
+<section class="card hidden" id="others">
+  <h2>دیگر امور</h2>
+  <textarea id="otherText" placeholder="ہر نکتہ نئی لائن پر لکھیں"></textarea>
+  <h2 style="margin-top:18px">دستخط</h2>
+  <p class="small">منجانب (پہلے سے لکھا ہوگا)</p>
+  <label>نام<input id="m_name"></label>
+  <label>ذمہ داری<input id="m_role"></label>
+  <label>موبائل نمبر<input id="m_phone"></label>
+  <p class="small">جاری کردہ (پہلے سے لکھا ہوگا)</p>
+  <label>نام<input id="j_name"></label>
+  <label>ذمہ داری<input id="j_role"></label>
+  <label>موبائل نمبر<input id="j_phone"></label>
+  <button class="btn alt" onclick="go('agenda')">واپس</button>
+  <button class="btn" onclick="buildPreview(); go('preview')">Next: پیش نظارہ</button>
+</section>
+
+<!-- PREVIEW -->
+<section class="card hidden" id="preview-card">
+  <h2>پیش نظارہ</h2>
+  <div class="pv-wrap" id="pv"></div>
+  <button class="btn" onclick="window.print()">PDF بنائیں (پرنٹ > Save as PDF)</button>
+  <button class="btn alt" onclick="go('others')">واپس</button>
+</section>
+</main>
+
+<script>
+const $ = id => document.getElementById(id);
+const esc = s => String(s||'').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const SCREENS = ['menu','district','details','agenda','others','preview-card'];
+function go(name) {
+  const map = {menu:'menu', district:'district', details:'details', agenda:'agenda', others:'others', preview:'preview-card'};
+  SCREENS.forEach(s => $(s).classList.add('hidden'));
+  $(map[name]).classList.remove('hidden');
+  window.scrollTo(0,0);
+}
+
+// ---- agenda: 10 numbered items, only filled ones are composed
+function renderAgenda() {
+  let h = '';
+  for (let i = 1; i <= 10; i++) {
+    h += `<div class="item"><b>ایجنڈا ${i}</b>
+      <label>عنوان<input id="ag_t${i}"></label>
+      <label>فیصلہ<textarea id="ag_d${i}"></textarea></label>
+      <label><input type="checkbox" id="ag_c${i}" onchange="toggleTable(${i})" style="width:auto"> اس فیصلے میں ٹیبل (چارٹ) ڈالنا ہے</label>
+      <div id="tb${i}" class="hidden grid-wrap"></div>
+    </div>`;
+  }
+  $('agendaBox').innerHTML = h;
+}
+function toggleTable(i) {
+  const box = $('tb'+i);
+  if ($('ag_c'+i).checked) {
+    box.classList.remove('hidden');
+    if (!box.innerHTML) {
+      let rows = '';
+      for (let r = 0; r < 15; r++) {
+        rows += '<tr>' + Array.from({length:15}, (_,c) =>
+          `<td><input id="tc${i}_${r}_${c}" placeholder="${r===0?'عنوان':''}"></td>`).join('') + '</tr>';
+      }
+      box.innerHTML = `<p class="small">پہلی قطار میں ہر کالم کا عنوان، باقی میں تفصیل۔</p><table class="tbl">${rows}</table>`;
+    }
+  } else {
+    box.classList.add('hidden');
+  }
+}
+
+// ---- compose the preview on the central letterhead
+function tableHTML(i) {
+  if (!$('ag_c'+i) || !$('ag_c'+i).checked) return '';
+  const rows = [];
+  for (let r = 0; r < 15; r++) {
+    const cells = [];
+    let any = false;
+    for (let c = 0; c < 15; c++) {
+      const el = $(`tc${i}_${r}_${c}`);
+      const v = el ? el.value.trim() : '';
+      if (v) any = true;
+      cells.push(v);
+    }
+    if (any) rows.push(cells);
+  }
+  if (!rows.length) return '';
+  // only columns that have content
+  const used = [];
+  for (let c = 0; c < 15; c++) if (rows.some(r => r[c])) used.push(c);
+  let html = '<table style="border-collapse:collapse;width:100%;font-size:22px;margin-top:8px">';
+  rows.forEach((r, ri) => {
+    html += '<tr>' + used.map(c => `<td style="border:1px solid #333;padding:4px;text-align:center;${ri===0?'font-weight:bold':''}">${esc(r[c])}</td>`).join('') + '</tr>';
+  });
+  return html + '</table>';
+}
+function buildPreview() {
+  const v = id => esc($(id).value);
+  const ag = [];
+  for (let i = 1; i <= 10; i++) {
+    const t = $('ag_t'+i).value.trim();
+    const d = $('ag_d'+i).value.trim();
+    if (t || d) ag.push({i, t, d});
+  }
+  const agHTML = ag.map((a, k) => `
+     <div style="margin-top:10px"><b>${k+1}۔ ${esc(a.t)}</b></div>
+     <div style="font-size:26px;line-height:44px;text-align:right">${esc(a.d).replace(/\n/g,'<br>')}</div>
+     ${tableHTML(a.i)}`).join('');
+  const others = $('otherText').value.trim().split('\n').filter(x=>x.trim());
+  const othersHTML = others.length ? `<div style="margin-top:14px"><b>دیگر امور</b>${others.map(o=>`<div style="font-size:26px;line-height:44px">${esc(o)} ❖</div>`).join('')}</div>` : '';
+
+  $('pv').innerHTML = `<div class="page" id="pg">
+    <div class="abs" style="left:60px;top:205px;font-size:28px">${v('ref')}</div>
+    <div class="abs" style="right:150px;top:205px;font-size:28px">${v('date')}</div>
+    <div class="abs" style="right:60px;top:290px;font-size:29px;line-height:52px;text-align:right">
+      منجانب : ناظم عمومی ایم ایس او ضلع سینٹرل<br>
+      بجانب : ${v('bajanib')}<br>
+      تلاوت : ${v('tilawat')}<br>
+      زیر صدارت : ${v('zair')}<br>
+      مقام : ${v('maqam')}
+    </div>
+    <div class="abs" style="left:60px;top:290px;font-size:29px;line-height:52px">
+      سیشن : ${v('session')} &nbsp;&nbsp;&nbsp; اجلاس : ${v('ijlas')} (${v('qisam')})
+    </div>
+    <div class="abs" style="left:60px;right:60px;top:460px;font-size:28px;line-height:50px;text-align:right">
+      مسلم اسٹوڈنٹس آرگنائزیشن ضلع سینٹرل کی مجلس عاملہ کا اجلاس بتاریخ ${v('date')} بروز ${v('din')} بعد نماز ${v('waqt')} مقام ${v('maqam')} میں ناظم MSO ضلع سینٹرل برادر ${v('sadar')} کی زیر صدارت منعقد ہوا۔
+    </div>
+    <div class="abs" style="left:60px;right:60px;top:640px;text-align:right">
+      ${agHTML}${othersHTML}
+    </div>
+    <div class="abs" style="left:0;right:0;top:1270px;text-align:center;font-size:28px">والسلام</div>
+    <div class="abs" style="right:60px;top:1340px;text-align:right;font-size:26px;line-height:44px">
+      <div>منجانب</div><div style="font-size:36px">${v('m_name')}</div><div>${v('m_role')}</div><div>${v('m_phone')}</div>
+    </div>
+    <div class="abs" style="left:60px;top:1340px;text-align:left;font-size:26px;line-height:44px">
+      <div>جاری کردہ</div><div style="font-size:36px">${v('j_name')}</div><div>${v('j_role')}</div><div>${v('j_phone')}</div>
+    </div>
+  </div>`;
+}
+
+renderAgenda();
+if ('serviceWorker' in navigator) { navigator.serviceWorker.register('sw.js'); }
+</script>
+</body>
+</html>
