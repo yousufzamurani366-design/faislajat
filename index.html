@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#1e2a6e">
-<title>فیصلہ جات کمپوزنگ: MSO</title>
+<title>فیصلہ جات MSO سینٹرل ورژن 3</title>
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
@@ -51,7 +51,7 @@ table.tbl input { border:0; margin:0; padding:3px; font-size:13px; border-radius
 </style>
 </head>
 <body>
-<header>فیصلہ جات کمپوزنگ: MSO ضلع سینٹرل</header>
+<header>فیصلہ جات کمپوزنگ: MSO ضلع سینٹرل (ورژن 3)</header>
 <main>
 
 <!-- MENU -->
@@ -88,7 +88,7 @@ table.tbl input { border:0; margin:0; padding:3px; font-size:13px; border-radius
   <label>بروز (دن)<input id="din" placeholder="مثلاً جمعہ"></label>
   <label>بجانب<input id="bajanib"></label>
   <label>مقام<input id="maqam"></label>
-  <label>وقت (مثلاً عصر)<input id="waqt"></label>
+  <label>وقت (جیسے لکھنا ہے ویسے لکھیں، مثلاً: بعد نماز عصر یا رات 9 بجے)<input id="waqt"></label>
   <label>تلاوت<input id="tilawat"></label>
   <label>زیر صدارت (نام اور عہدہ)<input id="zair" placeholder="مثلاً سدھیر احمد (ناظم ایم ایس او ضلع سینٹرل)"></label>
   <label>سیشن<input id="session" placeholder="مثلاً 2026-27"></label>
@@ -134,7 +134,7 @@ table.tbl input { border:0; margin:0; padding:3px; font-size:13px; border-radius
   <h2>پیش نظارہ</h2>
   <div class="pv-wrap" id="pv"></div>
   <div class="btnrow">
-    <button class="btn" onclick="window.print()">PDF بنائیں (پرنٹ &gt; Save as PDF)</button>
+    <button class="btn" onclick="window.print()">PDF بنائیں</button>
     <button class="btn alt" onclick="go('others')">واپس</button>
   </div>
 </section>
@@ -204,16 +204,44 @@ function tableHTML(i) {
   return html + '</table>';
 }
 
-function buildPreview() {
+function fitSize(text, maxW, start) {
+  const cx = document.createElement('canvas').getContext('2d');
+  let s = start;
+  cx.font = s + 'px Jameel';
+  while (cx.measureText(text).width > maxW && s > 14) { s--; cx.font = s + 'px Jameel'; }
+  return s;
+}
+function ln(text, maxW, start, extra) {
+  const s = fitSize(text, maxW, start);
+  return `<div style="white-space:nowrap;font-size:${s}px;line-height:${Math.round(s*1.7)}px;${extra||''}">${esc(text)}</div>`;
+}
+async function buildPreview() {
+  try { await document.fonts.load("28px Jameel"); } catch (e) {}
   const v = id => esc($(id).value);
-  const zairName = $('zair').value.split('(')[0].trim();
+  // زیر صدارت: "نام (ذمہ داری)" -> name and designation both come from this field
+  const zr = $('zair').value.trim();
+  const m = zr.match(/^(.*?)\s*\((.*)\)\s*$/);
+  const zName = m ? m[1].trim() : zr;
+  const zDesig = m ? m[2].trim() : '';
   const blocks = [];
-  // details (only on the first page; later pages carry only ref and date)
-  blocks.push(`<div class="blk" style="display:flex;justify-content:space-between;font-size:28px;line-height:50px;gap:20px;margin-bottom:6px">
-     <div style="text-align:right">منجانب : ناظم عمومی ایم ایس او ضلع سینٹرل<br>بجانب : ${v('bajanib')}<br>تلاوت : ${v('tilawat')}</div>
-     <div style="text-align:right">زیر صدارت : ${v('zair')}<br>مقام : ${v('maqam')}<br>سیشن : ${v('session')} &nbsp; اجلاس : ${v('ijlas')}</div>
+
+  // details: two columns, each line kept on one line and sized to fit
+  const colL = [
+    `زیر صدارت : ${zr}`,
+    `مقام : ${$('maqam').value}`,
+    `سیشن : ${$('session').value}   اجلاس : ${$('ijlas').value}`
+  ];
+  const colR = [
+    `منجانب : ناظم عمومی ایم ایس او ضلع سینٹرل`,
+    `بجانب : ${$('bajanib').value}`,
+    `تلاوت : ${$('tilawat').value}`
+  ];
+  blocks.push(`<div class="blk" style="display:flex;justify-content:space-between;gap:20px;margin-bottom:8px;direction:rtl">
+     <div style="width:530px;text-align:right">${colL.map(t => ln(t, 520, 28, 'text-align:right')).join('')}</div>
+     <div style="width:450px;text-align:right">${colR.map(t => ln(t, 440, 28, 'text-align:right')).join('')}</div>
    </div>`);
-  blocks.push(`<div class="blk" style="font-size:27px;line-height:46px;text-align:right;margin-top:10px">مسلم اسٹوڈنٹس آرگنائزیشن ضلع سینٹرل کی مجلس ${v('qisam')} کا اجلاس بتاریخ ${v('date')} بروز ${v('din')} بعد نماز ${v('waqt')} مقام ${v('maqam')} میں ناظم MSO ضلع سینٹرل برادر ${esc(zairName)} کی زیر صدارت منعقد ہوا۔</div>`);
+
+  blocks.push(`<div class="blk" style="font-size:27px;line-height:46px;text-align:right;margin-top:10px">مسلم اسٹوڈنٹس آرگنائزیشن ضلع سینٹرل کی مجلس ${v('qisam')} کا اجلاس بتاریخ ${v('date')} بروز ${v('din')} ${v('waqt')} مقام ${v('maqam')} میں ${zDesig ? esc(zDesig)+' ' : ''}برادر ${esc(zName)} کی زیر صدارت منعقد ہوا۔</div>`);
 
   // agenda
   blocks.push(`<div class="blk" style="text-align:center;font-size:34px;font-weight:bold;margin-top:12px">ایجنڈا</div>`);
@@ -229,21 +257,31 @@ function buildPreview() {
     if (tb) blocks.push(`<div class="blk">${tb}</div>`);
   });
 
-  // other matters: fixed title, one bullet at the start of each point
+  // other matters
   const others = $('otherText').value.trim().split('\n').filter(x => x.trim());
   if (others.length) {
     blocks.push(`<div class="blk" style="font-size:30px;font-weight:bold;margin-top:12px;text-align:right">دیگر امور</div>`);
     others.forEach(o => blocks.push(`<div class="blk" style="font-size:27px;line-height:46px;text-align:right">❖ ${esc(o.trim())}</div>`));
   }
 
-  // closing and signatures
+  // closing and signatures: fixed titles, name and mobile from the form
   blocks.push(`<div class="blk" style="margin-top:30px;text-align:center;font-size:28px">والسلام</div>`);
-  blocks.push(`<div class="blk" style="display:flex;justify-content:space-between;font-size:26px;line-height:42px;margin-top:20px;gap:20px;direction:rtl">
-     <div style="text-align:right"><div>منجانب</div><div style="font-size:34px">${v('m_name')}</div><div>ناظم عمومی ایم ایس او ضلع سینٹرل</div><div>${v('m_phone')}</div></div>
-     <div style="text-align:left"><div>جاری کردہ</div><div style="font-size:34px">${v('j_name')}</div><div>ناظم اطلاعات ایم ایس او ضلع سینٹرل</div><div>${v('j_phone')}</div></div>
+  const sigL = [
+    ['منجانب', null], [`${$('m_name').value.trim()}`, 34],
+    ['ناظم عمومی ایم ایس او ضلع سینٹرل', 26], [$('m_phone').value.trim(), 26]
+  ];
+  const sigR = [
+    ['جاری کردہ', null], [`${$('j_name').value.trim()}`, 34],
+    ['ناظم اطلاعات ایم ایس او ضلع سینٹرل', 26], [$('j_phone').value.trim(), 26]
+  ];
+  const sigCol = arr => arr.map(([t, s]) => s === null
+    ? `<div style="font-size:26px;line-height:44px">${esc(t)}</div>`
+    : ln(t, 440, s, 'line-height:46px')).join('');
+  blocks.push(`<div class="blk" style="display:flex;justify-content:space-between;margin-top:20px;gap:20px;direction:rtl">
+     <div style="width:470px;text-align:right">${sigCol(sigL)}</div>
+     <div style="width:470px;text-align:left">${sigCol(sigR).replace(/text-align:right/g,'text-align:left')}</div>
    </div>`);
 
-  // flow blocks onto letterhead pages; a block that does not fit goes to the next page
   const pv = $('pv');
   pv.innerHTML = '';
   let page = newPage(pv);
@@ -260,7 +298,6 @@ function buildPreview() {
       content.appendChild(node);
     }
   });
-  // page numbers only when there is more than one page
   const pages = pv.querySelectorAll('.page');
   if (pages.length > 1) pages.forEach((p, idx) => {
     const n = document.createElement('div');
