@@ -31,6 +31,8 @@ table.tbl { border-collapse:collapse; width:100%; min-width:900px; font-size:12p
 table.tbl td { border:1px solid #889; padding:0; }
 table.tbl input { border:0; margin:0; padding:3px; font-size:13px; border-radius:0; }
 .small { font-size:13px; color:#555; }
+html[dir=ltr] .btnrow { direction: rtl; }
+html[dir=ltr] .howto, html[dir=ltr] .fixedtitle, html[dir=ltr] label { text-align: left; }
 .dotitem { padding:14px 16px; border-bottom:1px solid #e3e6ee; cursor:pointer; }
 .dotitem:active { background:#eef1f7; }
 .howto { font-size:16px; line-height:2; }
@@ -58,6 +60,7 @@ table.tbl input { border:0; margin:0; padding:3px; font-size:13px; border-radius
   ہم نئے عزم سے بنیاد سحر رکھتے ہیں
   <div id="dotsMenu" class="hidden" onclick="event.stopPropagation()" style="position:absolute;left:8px;top:52px;width:250px;background:#fff;color:#111;border-radius:8px;box-shadow:0 4px 14px rgba(0,0,0,.25);z-index:50;font-size:17px;overflow:hidden">
     <div class="dotitem" onclick="openRecords()">سابقہ ریکارڈ</div>
+    <div class="dotitem" onclick="toggleLang()">Language / زبان</div>
     <div class="dotitem" onclick="openInfo('about')">MSO کا تعارف</div>
     <div class="dotitem" onclick="openInfo('finrec')">مالیات کے ریکارڈ فارم</div>
     <div class="dotitem" onclick="openInfo('trainrec')">تربیتی امور کے ریکارڈ فارم</div>
@@ -68,10 +71,17 @@ table.tbl input { border:0; margin:0; padding:3px; font-size:13px; border-radius
 
 <!-- MENU -->
 <section class="card" id="menu">
-  <h2>کیا بنانا ہے؟</h2>
+  <h2 class="bi" data-en="What do you want to create?">کیا بنانا ہے؟</h2>
   <div class="menu"><button class="btn" onclick="go('district')">فیصلہ جات کمپوز کریں</button><button class="btn" onclick="go('audit')">آڈٹ کمپوز کریں</button><button class="btn alt" onclick="newRecord()">نیا ریکارڈ شروع کریں</button></div>
-  <h2 style="margin-top:18px">فیصلہ جات بنانے کا طریقہ</h2>
-  <div class="howto">
+  <h2 class="bi" data-en="How to compose Faisla Jat" style="margin-top:18px">فیصلہ جات بنانے کا طریقہ</h2>
+  <div class="howto bi" data-en="<br>
+    1. Press &quot;Compose Faisla Jat&quot;.<br>
+    2. Select the district and press &quot;Next&quot;.<br>
+    3. Fill in the details and press &quot;Next&quot;.<br>
+    4. Fill in the agenda; press &quot;Next: دیگر امور&quot; when done (choose a table if needed).<br>
+    5. Write دیگر امور, then enter the name and mobile number for منجانب and جاری کردہ, and press &quot;Next: Preview&quot;.<br>
+    6. Check the preview, then press &quot;Create PDF&quot;. In the print window choose &quot;Save as PDF&quot;.
+  ">
     1۔ «فیصلہ جات کمپوز کریں» دبائیں۔<br>
     2۔ ضلع منتخب کریں اور «آگے» دبائیں۔<br>
     3۔ تفصیلات بھریں اور «آگے» دبائیں۔<br>
@@ -145,7 +155,9 @@ table.tbl input { border:0; margin:0; padding:3px; font-size:13px; border-radius
 <!-- SAVED RECORDS -->
 <section class="card hidden" id="recCard">
   <h2>سابقہ ریکارڈ</h2>
-  <p class="small">کسی ریکارڈ پر دبائیں تو وہ دوبارہ کھل جائے گا۔</p>
+  <input id="recSearch" placeholder="اجلاس نمبر لکھ کر تلاش کریں" oninput="renderRecords()" style="margin-bottom:8px">
+  <p id="recCount" style="font-weight:bold;color:#1e2a6e"></p>
+  <p class="small">کسی ریکارڈ پر دبائیں تو وہ دوبارہ کھل جائے گا۔ «ترمیم کریں» سے بدل کر نیا ریکارڈ بنایا جا سکتا ہے، پرانا برقرار رہے گا۔</p>
   <div id="recList"></div>
   <div class="btnrow"><button class="btn alt" onclick="go('menu')">واپس</button></div>
 </section>
@@ -217,6 +229,7 @@ let previewFrom = 'others';
 function backFromPreview() { go(previewFrom); }
 function go(name) {
   $('dotsMenu').classList.add('hidden');
+  applyLang();
   Object.values(SCREENS).forEach(id => $(id).classList.add('hidden'));
   $(SCREENS[name]).classList.remove('hidden');
   window.scrollTo(0,0);
@@ -238,6 +251,54 @@ function toggleDots(e) {
   $('dotsMenu').classList.toggle('hidden');
 }
 document.addEventListener('click', () => $('dotsMenu').classList.add('hidden'));
+
+
+// ---------- language for buttons and menu items only (documents stay in Urdu) ----------
+const EN = {
+  'فیصلہ جات کمپوز کریں': 'Compose Faisla Jat',
+  'آڈٹ کمپوز کریں': 'Compose Audit',
+  'نیا ریکارڈ شروع کریں': 'Start New Record',
+  'سابقہ ریکارڈ': 'Saved Record',
+  'MSO کا تعارف': 'About MSO',
+  'مالیات کے ریکارڈ فارم': 'Maliyat record form',
+  'تربیتی امور کے ریکارڈ فارم': 'Tarbiyati umoor record form',
+  'رابطہ': 'Contact',
+  'آگے': 'Next',
+  'آگے: ایجنڈے': 'Next: Agenda',
+  'آگے: دیگر امور': 'Next: دیگر امور',
+  'Next: پیش نظارہ': 'Next: Preview',
+  'آگے: پیش نظارہ': 'Next: Preview',
+  'واپس': 'Back',
+  '+ آمدن کی قطار': '+ Income Row',
+  '+ اخراجات کی قطار': '+ Expense Row',
+  'حذف کریں': 'Delete',
+  'ترمیم کریں': 'Edit',
+  'PDF بنائیں': 'Create PDF'
+};
+let curLang = localStorage.getItem('mso_lang') || 'ur';
+function applyLang() {
+  document.querySelectorAll('button, .dotitem').forEach(el => {
+    if (el.id === 'dotsBtn') return;
+    if (el.dataset.ur === undefined) el.dataset.ur = el.textContent.trim();
+    if (el.dataset.ur === 'Language / زبان') return;
+    el.textContent = curLang === 'en' && EN[el.dataset.ur] ? EN[el.dataset.ur] : el.dataset.ur;
+  });
+  applyBi();
+  document.documentElement.lang = curLang === 'en' ? 'en' : 'ur';
+  document.documentElement.dir = curLang === 'en' ? 'ltr' : 'rtl';
+}
+function applyBi() {
+  document.querySelectorAll('.bi').forEach(el => {
+    if (el.dataset.urHtml === undefined) el.dataset.urHtml = el.innerHTML;
+    el.innerHTML = curLang === 'en' ? el.dataset.en : el.dataset.urHtml;
+  });
+}
+function toggleLang() {
+  curLang = curLang === 'en' ? 'ur' : 'en';
+  localStorage.setItem('mso_lang', curLang);
+  $('dotsMenu').classList.add('hidden');
+  applyLang();
+}
 
 // agenda: item 1 fixed title; items 2-10 with title input
 function renderAgenda() {
@@ -577,13 +638,41 @@ function saveRecord(type, title, date) {
   list.unshift({ id: Date.now(), type, title, date, state: fullState() });
   localStorage.setItem('mso_records', JSON.stringify(list.slice(0, 200)));
 }
-function openRecords() {
-  const list = getRecords();
+// Urdu digits are read the same as Latin digits, so searching works either way
+function normDigits(t) {
+  return String(t || '').replace(/[۰-۹]/g, d => '۰۱۲۳۴۵۶۷۸۹'.indexOf(d)).replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d));
+}
+function renderRecords() {
+  const all = getRecords();
+  const q = normDigits($('recSearch') ? $('recSearch').value.trim() : '');
+  const list = q ? all.filter(r => normDigits(r.title).includes(q)) : all;
+  const nF = all.filter(r => r.type === 'fay').length, nA = all.length - nF;
+  $('recCount').textContent = `کل ریکارڈ: ${all.length} (فیصلہ جات: ${nF}، آڈٹ: ${nA})` + (q ? `، تلاش کے نتائج: ${list.length}` : '');
   $('recList').innerHTML = list.length ? list.map(r => `
     <div class="dotitem" style="border:1px solid #ccd;border-radius:8px;margin-top:8px" onclick="openRecord(${r.id})">
       <b>${esc(r.title)}</b><div class="small">${esc(r.type === 'fay' ? 'فیصلہ جات' : 'آڈٹ')} · ${esc(r.date)}</div>
-    </div>`).join('') : '<p class="small">ابھی کوئی ریکارڈ محفوظ نہیں ہوا۔</p>';
+      <button class="btn alt" style="margin-top:8px;padding:6px 12px;font-size:14px" onclick="event.stopPropagation(); editRecord(${r.id})">ترمیم کریں</button>
+      <button class="btn alt" style="margin-top:8px;padding:6px 12px;font-size:14px" onclick="event.stopPropagation(); deleteRecord(${r.id})">حذف کریں</button>
+    </div>`).join('') : '<p class="small">' + (q ? 'اس اجلاس نمبر کا کوئی ریکارڈ نہیں ملا۔' : 'ابھی کوئی ریکارڈ محفوظ نہیں ہوا۔') + '</p>';
+  applyLang();
+}
+function openRecords() {
+  if ($('recSearch')) $('recSearch').value = '';
+  renderRecords();
   go('records');
+}
+function editRecord(id) {
+  const r = getRecords().find(x => x.id === id);
+  if (!r) return;
+  applyState(r.state);
+  saveDraft();
+  go(r.type === 'fay' ? 'details' : 'audit');
+}
+function deleteRecord(id) {
+  if (!confirm('یہ ریکارڈ حذف ہو جائے گا اور واپس نہیں آئے گا۔ کیا آپ واقعی حذف کرنا چاہتے ہیں؟')) return;
+  const list = getRecords().filter(r => r.id !== id);
+  localStorage.setItem('mso_records', JSON.stringify(list));
+  renderRecords();
 }
 function openRecord(id) {
   const r = getRecords().find(x => x.id === id);
@@ -602,6 +691,7 @@ function showMissing(list) {
 renderAgenda();
 loadDraft();
 onDistChange(); onAudDistChange();
+applyLang();
 if ('serviceWorker' in navigator) { navigator.serviceWorker.register('sw.js'); }
 </script>
 </body>
