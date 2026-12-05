@@ -31,6 +31,8 @@ table.tbl { border-collapse:collapse; width:100%; min-width:900px; font-size:12p
 table.tbl td { border:1px solid #889; padding:0; }
 table.tbl input { border:0; margin:0; padding:3px; font-size:13px; border-radius:0; }
 .small { font-size:13px; color:#555; }
+.dotitem { padding:14px 16px; border-bottom:1px solid #e3e6ee; cursor:pointer; }
+.dotitem:active { background:#eef1f7; }
 .howto { font-size:16px; line-height:2; }
 .credit { text-align:center; font-size:11px; color:#777; margin-top:14px; }
 /* preview */
@@ -51,13 +53,23 @@ table.tbl input { border:0; margin:0; padding:3px; font-size:13px; border-radius
 </style>
 </head>
 <body>
-<header>فیصلہ جات کمپوزنگ: MSO ضلع سینٹرل (ورژن 3)</header>
+<header style="position:relative">
+  <button id="dotsBtn" onclick="toggleDots(event)" style="position:absolute;left:8px;top:50%;transform:translateY(-50%);background:none;border:0;color:#fff;font-size:26px;cursor:pointer;padding:2px 12px">&#8942;</button>
+  ہم نئے عزم سے بنیاد سحر رکھتے ہیں
+  <div id="dotsMenu" class="hidden" onclick="event.stopPropagation()" style="position:absolute;left:8px;top:52px;width:250px;background:#fff;color:#111;border-radius:8px;box-shadow:0 4px 14px rgba(0,0,0,.25);z-index:50;font-size:17px;overflow:hidden">
+    <div class="dotitem" onclick="openRecords()">سابقہ ریکارڈ</div>
+    <div class="dotitem" onclick="openInfo('about')">MSO کا تعارف</div>
+    <div class="dotitem" onclick="openInfo('finrec')">مالیات کے ریکارڈ فارم</div>
+    <div class="dotitem" onclick="openInfo('trainrec')">تربیتی امور کے ریکارڈ فارم</div>
+    <div class="dotitem" onclick="openInfo('contact')">رابطہ</div>
+  </div>
+</header>
 <main>
 
 <!-- MENU -->
 <section class="card" id="menu">
   <h2>کیا بنانا ہے؟</h2>
-  <div class="menu"><button class="btn" onclick="go('district')">فیصلہ جات کمپوز کریں</button><button class="btn" onclick="go('audit')">آڈٹ کمپوز کریں</button></div>
+  <div class="menu"><button class="btn" onclick="go('district')">فیصلہ جات کمپوز کریں</button><button class="btn" onclick="go('audit')">آڈٹ کمپوز کریں</button><button class="btn alt" onclick="newRecord()">نیا ریکارڈ شروع کریں</button></div>
   <h2 style="margin-top:18px">فیصلہ جات بنانے کا طریقہ</h2>
   <div class="howto">
     1۔ «فیصلہ جات کمپوز کریں» دبائیں۔<br>
@@ -73,9 +85,10 @@ table.tbl input { border:0; margin:0; padding:3px; font-size:13px; border-radius
 <!-- DISTRICT -->
 <section class="card hidden" id="district">
   <h2>ضلع منتخب کریں</h2>
-  <label>ضلع<select id="dist"><option value="سینٹرل">ضلع سینٹرل</option></select></label>
+  <label>ضلع<select id="dist" onchange="onDistChange()"><option value="سینٹرل">ضلع سینٹرل</option><option value="ایسٹ">ضلع ایسٹ</option><option value="ویسٹ">ضلع ویسٹ</option><option value="ساؤتھ">ضلع ساؤتھ</option><option value="ملیر">ضلع ملیر</option><option value="کورنگی">ضلع کورنگی</option><option value="کیماڑی">ضلع کیماڑی</option></select></label>
+  <div id="distMsg" class="hidden" style="color:#a33;margin-top:12px;line-height:1.9">اس ضلع کا لیٹر ہیڈ موجود نہیں، بہت جلد شامل کیا جائے گا۔</div>
   <div class="btnrow">
-    <button class="btn" onclick="go('details')">آگے</button>
+    <button id="distNext" class="btn" onclick="go('details')">آگے</button>
     <button class="btn alt" onclick="go('menu')">واپس</button>
   </div>
 </section>
@@ -129,6 +142,21 @@ table.tbl input { border:0; margin:0; padding:3px; font-size:13px; border-radius
   </div>
 </section>
 
+<!-- SAVED RECORDS -->
+<section class="card hidden" id="recCard">
+  <h2>سابقہ ریکارڈ</h2>
+  <p class="small">کسی ریکارڈ پر دبائیں تو وہ دوبارہ کھل جائے گا۔</p>
+  <div id="recList"></div>
+  <div class="btnrow"><button class="btn alt" onclick="go('menu')">واپس</button></div>
+</section>
+
+<!-- INFO SCREENS (from the three-dot menu) -->
+<section class="card hidden" id="infoCard">
+  <h2 id="infoTitle"></h2>
+  <div id="infoBody" style="line-height:2;font-size:17px"></div>
+  <div class="btnrow"><button class="btn alt" onclick="go('menu')">واپس</button></div>
+</section>
+
 <!-- AUDIT -->
 <section class="card hidden" id="audit">
   <h2>آڈٹ</h2>
@@ -159,11 +187,12 @@ table.tbl input { border:0; margin:0; padding:3px; font-size:13px; border-radius
   </div>
   </div>
   <h2 style="margin-top:16px">دستخط</h2>
-  <label>ضلع<select id="audDist"><option value="سینٹرل">ضلع سینٹرل</option></select></label>
+  <label>ضلع<select id="audDist" onchange="onAudDistChange()"><option value="سینٹرل">ضلع سینٹرل</option><option value="ایسٹ">ضلع ایسٹ</option><option value="ویسٹ">ضلع ویسٹ</option><option value="ساؤتھ">ضلع ساؤتھ</option><option value="ملیر">ضلع ملیر</option><option value="کورنگی">ضلع کورنگی</option><option value="کیماڑی">ضلع کیماڑی</option></select></label>
   <label>ناظم مالیات کا نام<input id="audName" placeholder="نام خود لکھیں"></label>
   <p class="small">عہدہ خودکار لکھا جائے گا: ناظم مالیات ایم ایس او ضلع (منتخب ضلع)</p>
+  <div id="audDistMsg" class="hidden" style="color:#a33;margin-top:12px;line-height:1.9">اس ضلع کا لیٹر ہیڈ موجود نہیں، بہت جلد شامل کیا جائے گا۔</div>
   <div class="btnrow">
-    <button class="btn" onclick="go('auditPreview'); buildAuditPreview()">آگے: پیش نظارہ</button>
+    <button id="audNext" class="btn" onclick="go('auditPreview'); buildAuditPreview()">آگے: پیش نظارہ</button>
     <button class="btn alt" onclick="go('menu')">واپس</button>
   </div>
 </section>
@@ -171,9 +200,10 @@ table.tbl input { border:0; margin:0; padding:3px; font-size:13px; border-radius
 <!-- PREVIEW -->
 <section class="card hidden" id="preview-card">
   <h2>پیش نظارہ</h2>
+  <div id="checkMsg" style="color:#a33;font-size:15px;line-height:1.8;margin-bottom:8px"></div>
   <div class="pv-wrap" id="pv"></div>
   <div class="btnrow">
-    <button class="btn" onclick="window.print()">PDF بنائیں</button>
+    <button class="btn" onclick="printRecord()">PDF بنائیں</button>
     <button class="btn alt" onclick="backFromPreview()">واپس</button>
   </div>
 </section>
@@ -182,14 +212,32 @@ table.tbl input { border:0; margin:0; padding:3px; font-size:13px; border-radius
 <script>
 const $ = id => document.getElementById(id);
 const esc = s => String(s||'').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-const SCREENS = {menu:'menu', district:'district', details:'details', agenda:'agenda', others:'others', preview:'preview-card', audit:'audit', auditPreview:'preview-card'};
+const SCREENS = {records:'recCard', info:'infoCard', menu:'menu', district:'district', details:'details', agenda:'agenda', others:'others', preview:'preview-card', audit:'audit', auditPreview:'preview-card'};
 let previewFrom = 'others';
 function backFromPreview() { go(previewFrom); }
 function go(name) {
+  $('dotsMenu').classList.add('hidden');
   Object.values(SCREENS).forEach(id => $(id).classList.add('hidden'));
   $(SCREENS[name]).classList.remove('hidden');
   window.scrollTo(0,0);
 }
+
+const INFO = {
+  about: ['MSO کا تعارف', 'تعارف کا متن بعد میں شامل کیا جائے گا۔'],
+  finrec: ['مالیات کے ریکارڈ فارم', 'مالیات کے ریکارڈ فارم بعد میں شامل ہوں گے۔'],
+  trainrec: ['تربیتی امور کے ریکارڈ فارم', 'تربیتی امور کے ریکارڈ فارم بعد میں شامل ہوں گے۔'],
+  contact: ['رابطہ', 'رابطہ کی تفصیلات (فون نمبر) بعد میں شامل کی جائیں گی۔']
+};
+function openInfo(key) {
+  $('infoTitle').textContent = INFO[key][0];
+  $('infoBody').textContent = INFO[key][1];
+  go('info');
+}
+function toggleDots(e) {
+  e.stopPropagation();
+  $('dotsMenu').classList.toggle('hidden');
+}
+document.addEventListener('click', () => $('dotsMenu').classList.add('hidden'));
 
 // agenda: item 1 fixed title; items 2-10 with title input
 function renderAgenda() {
@@ -325,6 +373,13 @@ async function buildPreview() {
 
   previewFrom = 'others';
   paginate(blocks, $('ref').value, $('date').value);
+  const miss = [];
+  if (!$('ref').value.trim()) miss.push('حوالہ نمبر');
+  if (!$('date').value.trim()) miss.push('تاریخ');
+  if (!$('ijlas').value.trim()) miss.push('اجلاس نمبر');
+  if (!$('m_name').value.trim()) miss.push('منجانب کا نام');
+  if (!$('j_name').value.trim()) miss.push('جاری کردہ کا نام');
+  showMissing(miss);
 }
 
 function paginate(blocks, refV, dateV) {
@@ -362,6 +417,11 @@ function newPage(pv, refV, dateV) {
     <div class="content"></div>`;
   pv.appendChild(p);
   return p;
+}
+function printRecord() {
+  if (previewFrom === 'audit') saveRecord('aud', 'آڈٹ برائے ' + ($('audProgram').value.trim() || '______'), $('audDate').value.trim());
+  else saveRecord('fay', 'مجلس ' + $('qisam').value + ' نمبر ' + ($('ijlas').value.trim() || '______'), $('date').value.trim());
+  window.print();
 }
 function fitPages() {
   const pv = $('pv');
@@ -435,13 +495,113 @@ function buildAuditPreview() {
 
   previewFrom = 'audit';
   paginate(blocks, $('audRef').value, $('audDate').value);
+  const miss = [];
+  if (!$('audRef').value.trim()) miss.push('حوالہ نمبر');
+  if (!$('audDate').value.trim()) miss.push('تاریخ');
+  if (!$('audName').value.trim()) miss.push('ناظم مالیات کا نام');
+  showMissing(miss);
   go('auditPreview');
 }
 document.getElementById('audit').addEventListener('input', updateDebt);
 addRow('inc'); addRow('inc'); addRow('inc');
 addRow('exp'); addRow('exp'); addRow('exp');
 
+
+// ---------- district rule (only Central has a letterhead for now) ----------
+function onDistChange() {
+  const ok = $('dist').value === 'سینٹرل';
+  $('distMsg').classList.toggle('hidden', ok);
+  $('distNext').disabled = !ok;
+}
+function onAudDistChange() {
+  const ok = $('audDist').value === 'سینٹرل';
+  $('audDistMsg').classList.toggle('hidden', ok);
+  $('audNext').disabled = !ok;
+}
+
+// ---------- draft (saved on the phone as you type) ----------
+const KEEP_IDS = ['bajanib','maqam','session','zair','tilawat','waqt','dist','qisam','m_name','m_phone','j_name','j_phone','audDist','audName'];
+function fullState() {
+  const d = {};
+  document.querySelectorAll('main input, main textarea, main select').forEach(el => {
+    if (!el.id) return;
+    d[el.id] = el.type === 'checkbox' ? el.checked : el.value;
+  });
+  d._inc = readRows('inc');
+  d._exp = readRows('exp');
+  return d;
+}
+function saveDraft() {
+  try { localStorage.setItem('mso_draft', JSON.stringify(fullState())); } catch (e) {}
+}
+function applyState(d) {
+  for (let i = 1; i <= 10; i++) {
+    if (d['ag_c'+i]) { $('ag_c'+i).checked = true; toggleTable(i); }
+    else if ($('ag_c'+i)) { $('ag_c'+i).checked = false; toggleTable(i); }
+  }
+  $('incBox').innerHTML = ''; $('expBox').innerHTML = '';
+  (d._inc || []).forEach(r => { addRow('inc'); const row = $('incBox').lastElementChild; row.querySelector('.rn').value = r.n; row.querySelector('.ra').value = r.a || ''; });
+  (d._exp || []).forEach(r => { addRow('exp'); const row = $('expBox').lastElementChild; row.querySelector('.rn').value = r.n; row.querySelector('.ra').value = r.a || ''; });
+  Object.keys(d).forEach(id => {
+    if (id.startsWith('_')) return;
+    const el = $(id); if (!el) return;
+    if (el.type === 'checkbox') el.checked = !!d[id]; else el.value = d[id];
+  });
+  onDistChange(); onAudDistChange(); updateDebt();
+  $('paidBox').classList.toggle('hidden', !($('debtState').value === 'paid'));
+  $('paidOtherBox').classList.toggle('hidden', $('paidFrom').value !== 'دیگر');
+}
+function loadDraft() {
+  try { const raw = localStorage.getItem('mso_draft'); if (raw) applyState(JSON.parse(raw)); } catch (e) {}
+}
+function newRecord() {
+  const cur = fullState();
+  const blank = {};
+  Object.keys(cur).forEach(id => {
+    if (id.startsWith('_')) return;
+    if (KEEP_IDS.includes(id)) blank[id] = cur[id];
+    else blank[id] = (typeof cur[id] === 'boolean') ? false : '';
+  });
+  blank._inc = []; blank._exp = [];
+  applyState(blank);
+  localStorage.removeItem('mso_draft');
+  go('menu');
+}
+document.addEventListener('input', saveDraft);
+document.addEventListener('change', saveDraft);
+
+// ---------- saved records ----------
+function getRecords() { try { return JSON.parse(localStorage.getItem('mso_records') || '[]'); } catch (e) { return []; } }
+function saveRecord(type, title, date) {
+  const list = getRecords();
+  list.unshift({ id: Date.now(), type, title, date, state: fullState() });
+  localStorage.setItem('mso_records', JSON.stringify(list.slice(0, 200)));
+}
+function openRecords() {
+  const list = getRecords();
+  $('recList').innerHTML = list.length ? list.map(r => `
+    <div class="dotitem" style="border:1px solid #ccd;border-radius:8px;margin-top:8px" onclick="openRecord(${r.id})">
+      <b>${esc(r.title)}</b><div class="small">${esc(r.type === 'fay' ? 'فیصلہ جات' : 'آڈٹ')} · ${esc(r.date)}</div>
+    </div>`).join('') : '<p class="small">ابھی کوئی ریکارڈ محفوظ نہیں ہوا۔</p>';
+  go('records');
+}
+function openRecord(id) {
+  const r = getRecords().find(x => x.id === id);
+  if (!r) return;
+  applyState(r.state);
+  saveDraft();
+  if (r.type === 'fay') { go('preview'); buildPreview(); }
+  else { buildAuditPreview(); }
+}
+
+// ---------- quick checks shown above the PDF button ----------
+function showMissing(list) {
+  $('checkMsg').textContent = list.length ? 'یہ خانے خالی ہیں: ' + list.join('، ') : '';
+}
+
 renderAgenda();
+loadDraft();
+onDistChange(); onAudDistChange();
 if ('serviceWorker' in navigator) { navigator.serviceWorker.register('sw.js'); }
 </script>
 </body>
