@@ -57,7 +57,7 @@ table.tbl input { border:0; margin:0; padding:3px; font-size:13px; border-radius
 <!-- MENU -->
 <section class="card" id="menu">
   <h2>کیا بنانا ہے؟</h2>
-  <div class="menu"><button class="btn" onclick="go('district')">فیصلہ جات کمپوز کریں</button></div>
+  <div class="menu"><button class="btn" onclick="go('district')">فیصلہ جات کمپوز کریں</button><button class="btn" onclick="go('audit')">آڈٹ کمپوز کریں</button></div>
   <h2 style="margin-top:18px">فیصلہ جات بنانے کا طریقہ</h2>
   <div class="howto">
     1۔ «فیصلہ جات کمپوز کریں» دبائیں۔<br>
@@ -129,13 +129,52 @@ table.tbl input { border:0; margin:0; padding:3px; font-size:13px; border-radius
   </div>
 </section>
 
+<!-- AUDIT -->
+<section class="card hidden" id="audit">
+  <h2>آڈٹ</h2>
+  <label>پروگرام کا نام<input id="audProgram" placeholder="پروگرام کا نام لکھیں"></label>
+  <label>حوالہ نمبر<input id="audRef"></label>
+  <label>تاریخ<input id="audDate"></label>
+  <h2 style="margin-top:16px">آمدن</h2>
+  <div id="incBox"></div>
+  <button class="btn alt" onclick="addRow('inc')">+ آمدن کی قطار</button>
+  <h2 style="margin-top:16px">اخراجات</h2>
+  <div id="expBox"></div>
+  <button class="btn alt" onclick="addRow('exp')">+ اخراجات کی قطار</button>
+  <div id="debtSection" class="hidden">
+  <h2 style="margin-top:16px">قرضہ</h2>
+  <label>قرضہ ادا ہوا ہے یا نہیں<select id="debtState" onchange="$('paidBox').classList.toggle('hidden', this.value !== 'paid')">
+    <option value="unpaid">ادا نہیں ہوا (مقروض)</option>
+    <option value="paid">ادا ہو گیا</option>
+  </select></label>
+  <div id="paidBox" class="hidden">
+    <label>ادائیگی کس کی طرف سے<select id="paidFrom" onchange="$('paidOtherBox').classList.toggle('hidden', this.value !== 'دیگر')">
+      <option value="ضلعی فنڈ">از طرف ضلعی فنڈ</option>
+      <option value="ڈویژن">از طرف ڈویژن</option>
+      <option value="دیگر">دیگر</option>
+    </select></label>
+    <div id="paidOtherBox" class="hidden">
+      <label>دیگر کا نام لکھیں<input id="paidOther" placeholder="فنڈ یا ادارے کا نام لکھیں"></label>
+    </div>
+  </div>
+  </div>
+  <h2 style="margin-top:16px">دستخط</h2>
+  <label>ضلع<select id="audDist"><option value="سینٹرل">ضلع سینٹرل</option></select></label>
+  <label>ناظم مالیات کا نام<input id="audName" placeholder="نام خود لکھیں"></label>
+  <p class="small">عہدہ خودکار لکھا جائے گا: ناظم مالیات ایم ایس او ضلع (منتخب ضلع)</p>
+  <div class="btnrow">
+    <button class="btn" onclick="go('auditPreview'); buildAuditPreview()">آگے: پیش نظارہ</button>
+    <button class="btn alt" onclick="go('menu')">واپس</button>
+  </div>
+</section>
+
 <!-- PREVIEW -->
 <section class="card hidden" id="preview-card">
   <h2>پیش نظارہ</h2>
   <div class="pv-wrap" id="pv"></div>
   <div class="btnrow">
     <button class="btn" onclick="window.print()">PDF بنائیں</button>
-    <button class="btn alt" onclick="go('others')">واپس</button>
+    <button class="btn alt" onclick="backFromPreview()">واپس</button>
   </div>
 </section>
 </main>
@@ -143,7 +182,9 @@ table.tbl input { border:0; margin:0; padding:3px; font-size:13px; border-radius
 <script>
 const $ = id => document.getElementById(id);
 const esc = s => String(s||'').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-const SCREENS = {menu:'menu', district:'district', details:'details', agenda:'agenda', others:'others', preview:'preview-card'};
+const SCREENS = {menu:'menu', district:'district', details:'details', agenda:'agenda', others:'others', preview:'preview-card', audit:'audit', auditPreview:'preview-card'};
+let previewFrom = 'others';
+function backFromPreview() { go(previewFrom); }
 function go(name) {
   Object.values(SCREENS).forEach(id => $(id).classList.add('hidden'));
   $(SCREENS[name]).classList.remove('hidden');
@@ -282,9 +323,14 @@ async function buildPreview() {
      <div style="width:470px;text-align:left">${sigCol(sigR).replace(/text-align:right/g,'text-align:left')}</div>
    </div>`);
 
+  previewFrom = 'others';
+  paginate(blocks, $('ref').value, $('date').value);
+}
+
+function paginate(blocks, refV, dateV) {
   const pv = $('pv');
   pv.innerHTML = '';
-  let page = newPage(pv);
+  let page = newPage(pv, refV, dateV);
   let content = page.querySelector('.content');
   blocks.forEach(html => {
     const el = document.createElement('div');
@@ -293,7 +339,7 @@ async function buildPreview() {
     content.appendChild(node);
     if (content.scrollHeight > content.clientHeight) {
       content.removeChild(node);
-      page = newPage(pv);
+      page = newPage(pv, refV, dateV);
       content = page.querySelector('.content');
       content.appendChild(node);
     }
@@ -307,8 +353,8 @@ async function buildPreview() {
   });
   fitPages();
 }
-function newPage(pv) {
-  const ref = esc($('ref').value), date = esc($('date').value);
+function newPage(pv, refV, dateV) {
+  const ref = esc(refV), date = esc(dateV);
   const p = document.createElement('div');
   p.className = 'page';
   p.innerHTML = `<img class="lh" src="letterhead_central.jpg" alt="">
@@ -324,6 +370,76 @@ function fitPages() {
   document.querySelectorAll('.page').forEach(p => p.style.zoom = z);
 }
 window.addEventListener('resize', fitPages);
+
+
+// ---------- AUDIT ----------
+function updateDebt() {
+  const inc = readRows('inc'), exp = readRows('exp');
+  const TI = inc.reduce((s, r) => s + r.a, 0), TE = exp.reduce((s, r) => s + r.a, 0);
+  $('debtSection').classList.toggle('hidden', !(TE > TI));
+  $('paidBox').classList.toggle('hidden', !(TE > TI) || $('debtState').value !== 'paid');
+}
+function addRow(kind) {
+  const box = $(kind === 'inc' ? 'incBox' : 'expBox');
+  const d = document.createElement('div');
+  d.className = 'item';
+  d.innerHTML = `<div style="display:flex;gap:8px"><input class="rn" placeholder="${kind === 'inc' ? 'نام' : 'تفصیل'}" style="flex:2"><input class="ra" inputmode="numeric" placeholder="رقم" style="flex:1"></div>`;
+  box.appendChild(d);
+  updateDebt();
+}
+function readRows(kind) {
+  const box = $(kind === 'inc' ? 'incBox' : 'expBox');
+  return [...box.querySelectorAll('.item')].map(d => ({
+    n: d.querySelector('.rn').value.trim(),
+    a: parseInt(d.querySelector('.ra').value.replace(/[^\d]/g, ''), 10) || 0
+  })).filter(r => r.n || r.a);
+}
+const fmt = n => n.toLocaleString('en-US');
+function auditTable(headers, rows, totalLabel, total) {
+  const head = headers.map(h => `<th style="border:1px solid #333;padding:6px;background:#eee">${esc(h)}</th>`).join('');
+  const body = rows.map((r, i) => `<tr><td style="border:1px solid #333;padding:6px;text-align:center">${i+1}</td><td style="border:1px solid #333;padding:6px">${esc(r.n)}</td><td style="border:1px solid #333;padding:6px;text-align:center">${fmt(r.a)}</td></tr>`).join('');
+  const foot = `<tr><td style="border:1px solid #333;padding:6px"></td><td style="border:1px solid #333;padding:6px;font-weight:bold">${totalLabel}</td><td style="border:1px solid #333;padding:6px;text-align:center;font-weight:bold">${fmt(total)}</td></tr>`;
+  return `<table style="border-collapse:collapse;width:100%;font-size:24px;direction:rtl"><tr>${head}</tr>${body}${foot}</table>`;
+}
+function buildAuditPreview() {
+  const inc = readRows('inc'), exp = readRows('exp');
+  const TI = inc.reduce((s, r) => s + r.a, 0), TE = exp.reduce((s, r) => s + r.a, 0), DEF = TE - TI;
+  const prog = $('audProgram').value.trim();
+  const name = $('audName').value.trim();
+  const dist = $('audDist').value;
+  const blocks = [];
+  blocks.push(`<div class="blk" style="text-align:center;font-size:38px;font-weight:bold;margin-top:6px">آڈٹ برائے ${prog ? esc(prog) : '________________________'}</div>`);
+  blocks.push(`<div class="blk" style="font-size:30px;font-weight:bold;margin-top:14px;text-align:right">آمدن</div>`);
+  blocks.push(`<div class="blk">${auditTable(['نمبر شمار','نام','رقم'], inc, 'کل جمع', TI)}</div>`);
+  blocks.push(`<div class="blk" style="font-size:30px;font-weight:bold;margin-top:18px;text-align:right">اخراجات</div>`);
+  blocks.push(`<div class="blk">${auditTable(['نمبر شمار','تفصیل','رقم'], exp, 'کل جمع', TE)}</div>`);
+
+  // debt line(s)
+  const state = $('debtState').value;
+  if (DEF > 0) {
+    blocks.push(ln(`ضلع ${fmt(DEF)} روپے کا مقروض ہے`, 900, 32, 'margin-top:20px;text-align:right'));
+    if (state === 'paid') {
+      const from = $('paidFrom').value;
+      const who = from === 'دیگر'
+        ? ($('paidOther').value.trim() ? esc($('paidOther').value.trim()) : '<span style="display:inline-block;width:300px;border-bottom:1.5px solid #000">&nbsp;</span>')
+        : esc(from);
+      blocks.push(`<div class="blk" style="font-size:30px;line-height:50px;margin-top:6px;text-align:right">قرضہ ادا ہو گیا ہے، از طرف ${who}</div>`);
+    }
+  } else if (DEF < 0) {
+    blocks.push(ln(`ضلع کے پاس بچت: ${fmt(-DEF)} روپے`, 900, 32, 'margin-top:20px;text-align:right'));
+  }
+
+  // signature, left corner: name (may be blank) and fixed designation with district
+  const nameLine = name ? esc(name) : '________________________';
+  blocks.push(`<div class="blk" style="margin-top:40px;text-align:left">${ln(nameLine, 440, 36, 'text-align:left;font-weight:bold')}${ln('ناظم مالیات ایم ایس او ضلع ' + dist, 440, 28, 'text-align:left;margin-top:6px')}</div>`);
+
+  previewFrom = 'audit';
+  paginate(blocks, $('audRef').value, $('audDate').value);
+  go('auditPreview');
+}
+document.getElementById('audit').addEventListener('input', updateDebt);
+addRow('inc'); addRow('inc'); addRow('inc');
+addRow('exp'); addRow('exp'); addRow('exp');
 
 renderAgenda();
 if ('serviceWorker' in navigator) { navigator.serviceWorker.register('sw.js'); }
