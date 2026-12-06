@@ -1,0 +1,10 @@
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "io.github.yousufzamurani366_design.twa",
+      "sha256_cert_fingerprints": ["4B:E9:82:99:34:1C:8D:F6:11:65:FE:91:F3:B9:F3:70:BE:7D:C2:DC:26:93:C2:2C:7F:08:A6:40:0C:E2:16:EE"]
+    }
+  }
+]
