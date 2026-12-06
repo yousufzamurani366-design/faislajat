@@ -268,6 +268,7 @@ let curLang = localStorage.getItem('mso_lang') || 'ur';
 function applyLang() {
   document.querySelectorAll('button, .dotitem').forEach(el => {
     if (el.id === 'dotsBtn') return;
+    if (el.children.length > 0) return;
     if (el.dataset.ur === undefined) el.dataset.ur = el.textContent.trim();
     if (el.dataset.ur === 'Language / زبان') return;
     el.textContent = curLang === 'en' && EN[el.dataset.ur] ? EN[el.dataset.ur] : el.dataset.ur;
@@ -635,7 +636,7 @@ function renderRecords() {
   const nF = all.filter(r => r.type === 'fay').length, nA = all.length - nF;
   $('recCount').textContent = `کل ریکارڈ: ${all.length} (فیصلہ جات: ${nF}، آڈٹ: ${nA})` + (q ? `، تلاش کے نتائج: ${list.length}` : '');
   $('recList').innerHTML = list.length ? list.map(r => `
-    <div class="dotitem" style="border:1px solid #ccd;border-radius:8px;margin-top:8px" onclick="openRecord(${r.id})">
+    <div class="recitem" style="border:1px solid #ccd;border-radius:8px;margin-top:8px;padding:12px;cursor:pointer" onclick="openRecord(${r.id})">
       <b>${esc(r.title)}</b><div class="small">${esc(r.type === 'fay' ? 'فیصلہ جات' : 'آڈٹ')} · ${esc(r.date)}</div>
       <button class="btn alt" style="margin-top:8px;padding:6px 12px;font-size:14px" onclick="event.stopPropagation(); editRecord(${r.id})">ترمیم کریں</button>
       <button class="btn alt" style="margin-top:8px;padding:6px 12px;font-size:14px" onclick="event.stopPropagation(); deleteRecord(${r.id})">حذف کریں</button>
